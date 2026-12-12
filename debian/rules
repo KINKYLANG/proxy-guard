@@ -1,0 +1,19 @@
+#!/usr/bin/make -f
+
+%:
+	dh $@
+
+# The package is a single shell script: do not run the project Makefile during
+# the Debian build (it would recursively run the test-suite).
+override_dh_auto_configure:
+override_dh_auto_build:
+override_dh_auto_test:
+override_dh_auto_clean:
+
+override_dh_auto_install:
+	install -Dm0755 proxy.sh debian/proxy-guard/usr/bin/proxy
+
+# The unit must not be enabled or started at install time: there are no
+# endpoints configured yet.  "sudo proxy" enables and starts it after setup.
+override_dh_installsystemd:
+	dh_installsystemd --no-enable --no-start

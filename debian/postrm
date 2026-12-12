@@ -1,0 +1,17 @@
+#!/bin/sh
+set -e
+
+if [ "$1" = "purge" ]; then
+    rm -rf /var/lib/proxy-monitor /etc/proxy-guard
+    if [ -f /etc/systemd/resolved.conf.d/99-proxy-guard.conf ]; then
+        rm -f /etc/systemd/resolved.conf.d/99-proxy-guard.conf
+        if command -v deb-systemd-invoke >/dev/null 2>&1; then
+            deb-systemd-invoke restart systemd-resolved >/dev/null 2>&1 || true
+        fi
+    fi
+    rm -f /etc/dnsmasq.d/proxy-guard.conf
+fi
+
+#DEBHELPER#
+
+exit 0

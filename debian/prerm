@@ -1,0 +1,23 @@
+#!/bin/sh
+set -e
+
+if [ "$1" = "remove" ] || [ "$1" = "deconfigure" ]; then
+    # Tear down routing, stealth and the monitor before the files disappear.
+    if command -v proxy >/dev/null 2>&1; then
+        proxy __cleanup >/dev/null 2>&1 || true
+    fi
+
+    # Last-resort cleanup: a removed package must never leave the host
+    # fail-closed or stuck behind a redirect to a dead redsocks.
+    iptables -D OUTPUT -j PROXYGUARD_KS 2>/dev/null || true
+    iptables -D FORWARD -j PROXYGUARD_KS 2>/dev/null || true
+    iptables -F PROXYGUARD_KS 2>/dev/null || true
+    iptables -X PROXYGUARD_KS 2>/dev/null || true
+    iptables -t nat -D OUTPUT -p tcp -j REDSOCKS 2>/dev/null || true
+    iptables -t nat -F REDSOCKS 2>/dev/null || true
+    iptables -t nat -X REDSOCKS 2>/dev/null || true
+fi
+
+#DEBHELPER#
+
+exit 0

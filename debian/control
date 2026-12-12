@@ -1,0 +1,37 @@
+Source: proxy-guard
+Section: net
+Priority: optional
+Maintainer: KINKYLANG <kinkytit@proton.me>
+Build-Depends: debhelper-compat (= 13)
+Standards-Version: 4.7.0
+Rules-Requires-Root: no
+Homepage: https://github.com/KINKYLANG/proxy-guard
+
+Package: proxy-guard
+Architecture: all
+Depends:
+ ${misc:Depends},
+ redsocks,
+ curl,
+ ca-certificates,
+ iptables,
+ iproute2,
+ procps
+Recommends:
+ dnsmasq
+Suggests:
+ libnotify-bin,
+ iputils-ping,
+ dnsutils
+Description: transparent SOCKS5/HTTP proxy routing with automatic failover
+ Proxy Guard routes all TCP traffic through a SOCKS5 or HTTP proxy using
+ redsocks and iptables, with a background monitor that probes the upstream.
+ .
+ It supports a primary and a fallback endpoint, automatic failover when the
+ primary stops responding, a fail-closed kill switch, aggregate DNS leak
+ protection, IPv6 blocking and a live terminal dashboard with connection
+ statistics.
+ .
+ The package installs the "proxy" command, a man page and a systemd unit.
+ The unit is not enabled at install time: run "sudo proxy" once to configure
+ the endpoints, after which the monitor is enabled at boot.

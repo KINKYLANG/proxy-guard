@@ -1,0 +1,23 @@
+proxy-guard (2.0.0) kali-dev; urgency=medium
+
+  * Initial Debian packaging for Kali Linux.
+  * Install the executable as /usr/bin/proxy and ship a man page.
+  * Ship proxy-guard.service; it is not enabled until the user has
+    configured an endpoint with "sudo proxy".
+  * New live connection states: CONNECTED, UNSTABLE, FAILOVER,
+    DISCONNECTED and a short-lived RECOVERED indicator.
+  * Full-screen dashboard now shows the active endpoint, exit IP,
+    latency, uptime, last-check age and connection health counters.
+  * Persistent statistics: successful/failed checks, disconnects,
+    reconnects, total uptime, total downtime, longest connection and
+    last disconnection.
+  * Desktop notifications for connected, unstable, failover,
+    disconnected and recovered transitions, including best-effort
+    delivery to graphical sessions when the monitor runs under systemd.
+  * Keep the fail threshold and probe interval so transient failures
+    are not reported as disconnections.
+  * Manage a private redsocks instance and configuration under
+    /etc/proxy-guard so the redsocks package conffile is never touched.
+  * Migrate /etc/proxy-profiles.conf from a v1 source install.
+
+ -- KINKYLANG <kinkytit@proton.me>  Sat, 12 Dec 2026 00:00:00 +0000

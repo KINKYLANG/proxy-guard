@@ -1,0 +1,29 @@
+#!/bin/sh
+set -e
+
+if [ "$1" = "configure" ]; then
+    install -d -m 0755 /var/lib/proxy-monitor
+    install -d -m 0755 /etc/proxy-guard
+
+    # Migrate the profile store from a v1 source install.  Never overwrite a
+    # configuration that the package already manages.
+    if [ -f /etc/proxy-profiles.conf ] && [ ! -f /etc/proxy-guard/profiles.conf ]; then
+        install -m 0600 /etc/proxy-profiles.conf /etc/proxy-guard/profiles.conf
+    fi
+
+    for f in /etc/proxy-guard/profiles.conf /etc/proxy-guard/redsocks.conf; do
+        if [ -f "$f" ]; then
+            chown root:root "$f" 2>/dev/null || true
+            chmod 0600 "$f"
+        fi
+    done
+fi
+
+#DEBHELPER#
+
+if [ "$1" = "configure" ]; then
+    echo "Proxy Guard installed."
+    echo "Configure your endpoints and start the monitor with:  sudo proxy"
+fi
+
+exit 0

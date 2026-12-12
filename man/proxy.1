@@ -1,0 +1,202 @@
+.TH PROXY 1 "2026-12-11" "proxy-guard 2.0.0" "User Commands"
+.SH NAME
+proxy \- transparent SOCKS5/HTTP routing with automatic failover
+.SH SYNOPSIS
+.B proxy
+[\fICOMMAND\fR] [\fIOPTIONS\fR]
+.SH DESCRIPTION
+.B proxy
+routes outgoing TCP traffic through a SOCKS5 or HTTP proxy using
+.BR redsocks (8)
+and iptables, and runs a background monitor that probes the upstream
+endpoint.  A primary and an optional fallback endpoint can be configured;
+if the primary fails repeatedly the fallback is engaged automatically and
+the primary is retried periodically.
+.PP
+The tool also provides a fail\-closed kill switch, IPv6 blocking, tunneled
+DNS and a live terminal dashboard.
+.PP
+Commands that change system state must be run as root.  When they are
+started as an ordinary user they re-exec themselves through
+.BR sudo (8).
+.SH COMMANDS
+.TP
+.B proxy
+Interactive setup of the primary and fallback endpoints, install the
+routing rules and start the monitor.
+.TP
+.B proxy off
+Disable routing, remove the kill switch, stop and disable the monitor.
+Traffic becomes direct.
+.TP
+.B proxy status
+Show routing and monitor state, the active endpoint, latency, uptime,
+check counters and the external IP address.
+.TP
+.B proxy stats
+Show connection health statistics: successful and failed checks,
+disconnects, reconnects, total uptime and downtime, the longest
+connection and the last disconnection.
+.TP
+.B proxy stats reset
+Reset the persisted statistics counters.
+.TP
+.B proxy monitor
+Open the live full\-screen dashboard.  If the monitor is already running
+as a service the dashboard attaches to its status file.
+.TP
+.B proxy watch
+Print a one\-line live ticker.  This command does not need root and is
+safe to leave in any terminal tab.
+.TP
+.B proxy test
+Probe the primary and fallback endpoints immediately.
+.TP
+.B proxy profiles
+Show the saved endpoints with passwords masked.
+.TP
+.B proxy logs [\-f]
+Show the last 50 events, or follow the event log with
+.BR \-f .
+.TP
+.B proxy stealth on|off|status
+Arm or remove the kill switch, the IPv6 block and tunneled DNS.
+.TP
+.B proxy leak
+Run a leak check covering DNS, UDP, ICMP, IPv6 and the external IP.
+.TP
+.B proxy version
+Print the version.
+.TP
+.B proxy install
+Source\-checkout helper: symlink the script to
+.I /usr/local/bin/proxy
+and enable the generated systemd unit.  With the Debian package this
+command only prints a notice.
+.TP
+.B proxy service install|remove|status|restart
+Manage the systemd unit manually.
+.SH CONNECTION STATES
+.TP
+.B CONNECTED
+The health probe, the redsocks process and the redirect rule all pass.
+.TP
+.B UNSTABLE
+A probe failed, but the failure threshold has not been reached yet.
+This prevents transient errors from being reported as a disconnection.
+.TP
+.B FAILOVER
+The primary is unreachable and the backup endpoint is carrying traffic.
+.TP
+.B DISCONNECTED
+Neither endpoint is usable.  If the kill switch is armed, new
+connections fail closed.
+.TP
+.B RECOVERED
+The primary has just come back and traffic has been switched back to it.
+This indicator is shown for a few seconds before returning to CONNECTED.
+.SH CONFIGURATION
+The Debian package stores its private configuration in
+.I /etc/proxy-guard
+with mode 0600:
+.TP
+.I /etc/proxy-guard/profiles.conf
+Endpoint definitions written by the interactive
+.B proxy
+setup.  Contains credentials and is readable by root only.
+.TP
+.I /etc/proxy-guard/redsocks.conf
+Generated redsocks configuration.  The package does not modify the
+redsocks package conffile at
+.IR /etc/redsocks.conf .
+.PP
+Runtime state is kept in
+.I /var/lib/proxy-monitor
+(status, event log, statistics, lock and pid files).
+.SH ENVIRONMENT
+.TP
+.B PROXY_CHECK_INTERVAL
+Seconds between health probes (default 3).
+.TP
+.B PROXY_FAIL_THRESHOLD
+Consecutive failed probes before failover (default 2).
+.TP
+.B PROXY_RECOVER_INTERVAL
+Seconds between primary recovery attempts while on the fallback (default 60).
+.TP
+.B PROXY_PROBE_TIMEOUT
+Per\-probe timeout in seconds (default 8).
+.TP
+.B PROXY_RECOVERED_HOLD
+Seconds the RECOVERED indicator stays on screen (default 10).
+.TP
+.B PROXY_KILLSWITCH
+1 to drop all non\-proxy egress (default 1).
+.TP
+.B PROXY_ALLOW_LAN
+1 to let private\-range traffic bypass the kill switch (default 1).
+.TP
+.B PROXY_ALLOW_ICMP
+1 to permit ping, which leaks the real address (default 0).
+.TP
+.B PROXY_DNS_MODE
+DNS transport:
+.BR auto ,
+.BR dot ,
+.B tcp53
+or
+.BR off .
+.TP
+.B PROXY_DOT_SERVERS
+DoT resolvers used in dot mode.
+.TP
+.B PROXY_DNS53_SERVERS
+Resolvers used in tcp53 mode.
+.SH FILES
+.TP
+.I /usr/bin/proxy
+The executable.
+.TP
+.I /lib/systemd/system/proxy-guard.service
+The packaged monitor unit.  It is installed but not enabled; the first
+successful setup enables it.
+.SH EXAMPLES
+Configure a primary and a fallback endpoint:
+.PP
+.nf
+.RS
+sudo proxy
+.RE
+.fi
+.PP
+Watch the connection from a second terminal:
+.PP
+.nf
+.RS
+proxy watch
+.RE
+.fi
+.PP
+Open the full dashboard:
+.PP
+.nf
+.RS
+sudo proxy monitor
+.RE
+.fi
+.PP
+Prove that DNS, IPv6 and UDP cannot leak:
+.PP
+.nf
+.RS
+sudo proxy leak
+.RE
+.fi
+.SH EXIT STATUS
+0 on success, 1 on error, 2 on an unknown command.
+.SH SEE ALSO
+.BR redsocks (8),
+.BR iptables (8),
+.BR systemd.service (5)
+.SH AUTHOR
+Proxy Guard contributors.

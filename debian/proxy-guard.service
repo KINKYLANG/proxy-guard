@@ -1,0 +1,20 @@
+[Unit]
+Description=Proxy Guard - transparent proxy, failover and kill switch
+Documentation=man:proxy(1)
+Wants=network-online.target
+After=network-online.target redsocks.service
+Conflicts=redsocks.service
+ConditionPathExists=/etc/proxy-guard/profiles.conf
+StartLimitIntervalSec=0
+
+[Service]
+Type=simple
+ExecStart=/usr/bin/proxy __monitor
+Restart=always
+RestartSec=5
+Nice=5
+StandardOutput=null
+StandardError=journal
+
+[Install]
+WantedBy=multi-user.target
